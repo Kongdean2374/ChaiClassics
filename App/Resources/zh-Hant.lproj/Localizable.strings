@@ -829,3 +829,21 @@
 "expanded.chess.claimDraw" = "申請和棋";
 "expanded.chess.claimWithMove" = "以下一步申請和棋";
 "expanded.chess.claimMoveHelp" = "選取棋子後，點選標示的合法落點來申請和棋。該步不會實際走出。";
+
+// Arrow Cube
+"game.arrowcube" = "立體箭頭";
+"catalog.description.arrowcube" = "旋轉立體方塊，依箭頭方向逐一移除。";
+"rules.arrowcube" = "拖曳旋轉方塊、雙指縮放，點按方塊使其沿箭頭方向移動。只有整條路徑沒有其他方塊阻擋時才能移除，清空所有方塊即可過關。點到受阻方塊不扣生命。";
+"arrowcube.remaining" = "剩餘 %d / %d";
+"arrowcube.blocked" = "路徑被其他方塊阻擋，試試其他箭頭。";
+"arrowcube.controls" = "拖曳旋轉・雙指縮放・點按移除";
+"arrowcube.legend" = "⊙ 朝外・⊗ 朝內";
+"arrowcube.list" = "方塊操作清單";
+"arrowcube.piece" = "X %d、Y %d、Z %d・%@";
+"arrowcube.direction.0" = "+X";
+"arrowcube.direction.1" = "−X";
+"arrowcube.direction.2" = "+Y";
+"arrowcube.direction.3" = "−Y";
+"arrowcube.direction.4" = "+Z";
+"arrowcube.direction.5" = "−Z";
+"arrowcube.close" = "關閉";

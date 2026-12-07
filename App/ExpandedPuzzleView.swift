@@ -1,4 +1,6 @@
 import SwiftUI
+import SceneKit
+import UIKit
 import ChaiCore
 
 struct ExpandedPuzzleView: View {
@@ -21,6 +23,7 @@ struct ExpandedPuzzleView: View {
                 case .nonogram(let board): nonogram(board)
                 case .kakuro(let board): kakuro(board)
                 case .klotski(let board): klotski(board)
+                case .arrowCube(let board): ArrowCubePuzzle(board: board, game: game, active: active)
                 default: EmptyView()
                 }
             }.padding(16).frame(maxWidth:680).frame(maxWidth:.infinity)
@@ -167,6 +170,184 @@ struct ExpandedPuzzleView: View {
     private func moveKlotski(_ id: Int,dx: Int,dy: Int) {
         _ = model.editExpanded(game) { state in
             guard case .klotski(var b) = state, b.move(id,dx:dx,dy:dy) else { return false }; state = .klotski(b); return true
+        }
+    }
+}
+
+ 
+/// SceneKit renders and depth-tests the original voxel geometry. The built-in
+/// camera controller handles orbit and pinch; a separate tap recognizer is
+/// the only gesture allowed to remove a piece.
+private struct ArrowCubeScene: UIViewRepresentable {
+    let board: ArrowCubeBoard
+    let active: Bool
+    let reducedMotion: Bool
+    let onTap: (Int) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+    func makeUIView(context: Context) -> SCNView {
+        let view = SCNView()
+        view.scene = SCNScene()
+        view.backgroundColor = .clear
+        view.antialiasingMode = .multisampling4X
+        view.allowsCameraControl = true
+        view.defaultCameraController.interactionMode = .orbitTurntable
+        view.defaultCameraController.inertiaEnabled = false
+        view.autoenablesDefaultLighting = true
+        let camera = SCNNode()
+        camera.camera = SCNCamera()
+        camera.camera?.usesOrthographicProjection = true
+        camera.camera?.orthographicScale = Double(board.size) * 1.85
+        camera.camera?.zFar = 100
+        camera.position = SCNVector3(9, 8, 12)
+        camera.look(at: SCNVector3Zero)
+        view.scene?.rootNode.addChildNode(camera)
+        view.pointOfView = camera
+        view.defaultCameraController.target = SCNVector3Zero
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tap(_:)))
+        view.addGestureRecognizer(tap)
+        context.coordinator.update(view)
+        return view
+    }
+    func updateUIView(_ view: SCNView, context: Context) {
+        context.coordinator.parent = self
+        context.coordinator.update(view)
+    }
+
+    final class Coordinator: NSObject {
+        var parent: ArrowCubeScene
+        private var layout: [Int] = []
+        private var size = 0
+        private var seed: UInt64?
+        private var nodes: [Int: SCNNode] = [:]
+        private var materials: [Int: [SCNMaterial]] = [:]
+        init(_ parent: ArrowCubeScene) { self.parent = parent }
+
+        @objc func tap(_ gesture: UITapGestureRecognizer) {
+            guard parent.active, gesture.state == .ended, let view = gesture.view as? SCNView else { return }
+            let hits = view.hitTest(gesture.location(in: view), options: [SCNHitTestOption.searchMode: SCNHitTestSearchMode.closest.rawValue])
+            guard let node = hits.first?.node, let name = node.name, let id = Int(name),
+                  nodes[id] === node else { return }
+            parent.onTap(id)
+        }
+
+        func update(_ view: SCNView) {
+            let board = parent.board
+            guard let root = view.scene?.rootNode else { return }
+            if layout != board.directions || size != board.size || seed != board.seed {
+                nodes.values.forEach { $0.removeFromParentNode() }
+                nodes.removeAll()
+                layout = board.directions; size = board.size; seed = board.seed
+            }
+            let remaining = Set(board.remaining)
+            let removed = nodes.keys.filter { !remaining.contains($0) }
+            for id in removed {
+                guard let node = nodes.removeValue(forKey: id) else { continue }
+                let d = ArrowCubeBoard.delta(board.directions[id])
+                if parent.reducedMotion { node.removeFromParentNode() }
+                else {
+                    let action = SCNAction.moveBy(x: CGFloat(d.0 * (size + 2)), y: CGFloat(d.1 * (size + 2)), z: CGFloat(d.2 * (size + 2)), duration: 0.22)
+                    node.name = nil
+                    node.runAction(.sequence([.group([action, .fadeOut(duration: 0.22)]), .removeFromParentNode()]))
+                }
+            }
+            let center = Float(size - 1) / 2
+            for id in board.remaining where nodes[id] == nil {
+                let c = board.coordinates(id)
+                let box = SCNBox(width: 0.92, height: 0.92, length: 0.92, chamferRadius: 0.035)
+                let direction = board.directions[id]
+                if materials[direction] == nil { materials[direction] = Self.makeMaterials(direction) }
+                box.materials = materials[direction] ?? []
+                let node = SCNNode(geometry: box)
+                node.name = String(id)
+                node.position = SCNVector3(Float(c.0)-center, Float(c.1)-center, Float(c.2)-center)
+                root.addChildNode(node)
+                nodes[id] = node
+            }
+        }
+
+        // SCNBox material order: front, right, back, left, top, bottom.
+        // Project each world-axis arrow into the local face basis. A dot
+        // means toward the viewer through this face; a cross means inward.
+        private static func makeMaterials(_ direction: Int) -> [SCNMaterial] {
+            let d = ArrowCubeBoard.delta(direction)
+            let axes: [((Int,Int,Int),(Int,Int,Int),(Int,Int,Int))] = [
+                ((1,0,0),(0,1,0),(0,0,1)), ((0,0,-1),(0,1,0),(1,0,0)),
+                ((-1,0,0),(0,1,0),(0,0,-1)), ((0,0,1),(0,1,0),(-1,0,0)),
+                ((1,0,0),(0,0,-1),(0,1,0)), ((1,0,0),(0,0,1),(0,-1,0))
+            ]
+            func dot(_ a: (Int,Int,Int), _ b: (Int,Int,Int)) -> Int { a.0*b.0+a.1*b.1+a.2*b.2 }
+            return axes.map { basis in
+                let x = dot(d,basis.0), y = dot(d,basis.1), normal = dot(d,basis.2)
+                let glyph = normal == 1 ? "⊙" : normal == -1 ? "⊗" : x == 1 ? "→" : x == -1 ? "←" : y == 1 ? "↑" : "↓"
+                let image = UIGraphicsImageRenderer(size: CGSize(width: 128, height: 128)).image { context in
+                    let rect = CGRect(x: 0, y: 0, width: 128, height: 128)
+                    UIColor(red: 0.96, green: 0.89, blue: 0.72, alpha: 1).setFill()
+                    context.fill(rect)
+                    UIColor(red: 0.71, green: 0.53, blue: 0.27, alpha: 1).setStroke()
+                    let border = UIBezierPath(roundedRect: rect.insetBy(dx: 4, dy: 4), cornerRadius: 10)
+                    border.lineWidth = 4; border.stroke()
+                    let attrs: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 76, weight: .semibold), .foregroundColor: UIColor(red: 0.12, green: 0.25, blue: 0.29, alpha: 1)]
+                    let text = glyph as NSString
+                    let dimensions = text.size(withAttributes: attrs)
+                    text.draw(at: CGPoint(x: (128-dimensions.width)/2, y: (128-dimensions.height)/2), withAttributes: attrs)
+                }
+                let material = SCNMaterial()
+                material.diffuse.contents = image
+                material.lightingModel = .lambert
+                return material
+            }
+        }
+    }
+}
+
+private struct ArrowCubePuzzle: View {
+    let board: ArrowCubeBoard
+    let game: GameID
+    let active: Bool
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.accessibilityReduceMotion) private var reducedMotion
+    @State private var blocked = false
+    @State private var showList = false
+    private func remove(_ id: Int) {
+        guard active else { return }
+        guard board.canRemove(id) else { blocked = true; model.feedback(for: game); return }
+        blocked = false
+        _ = model.editExpanded(game) { state in
+            guard case .arrowCube(var b) = state, b.remove(id) else { return false }
+            state = .arrowCube(b)
+            return true
+        }
+    }
+    var body: some View {
+        VStack(spacing: 14) {
+            Text(model.t("arrowcube.remaining", board.remaining.count, board.total))
+                .font(.headline).monospacedDigit().accessibilityIdentifier("arrowcube.remaining")
+            ProgressView(value: Double(board.moves), total: Double(board.total))
+                .tint(GamePalette.tint(game))
+            ArrowCubeScene(board: board, active: active, reducedMotion: reducedMotion, onTap: remove)
+                .frame(height: 360)
+                .background(GameBoardSurface(game: game, cornerRadius: 20))
+                .accessibilityHidden(true)
+            Text(model.t(blocked ? "arrowcube.blocked" : "arrowcube.controls"))
+                .font(.subheadline).foregroundStyle(blocked ? Color.orange : Color.secondary)
+                .multilineTextAlignment(.center)
+            Text(model.t("arrowcube.legend")).font(.caption).foregroundStyle(.secondary)
+            Button(model.t("arrowcube.list")) { showList = true }
+                .buttonStyle(.bordered).disabled(!active)
+                .sheet(isPresented: $showList) {
+                    NavigationStack {
+                        List(board.remaining, id: \.self) { id in
+                            let c = board.coordinates(id)
+                            Button {
+                                remove(id); showList = false
+                            } label: {
+                                Text(model.t("arrowcube.piece", c.0+1, c.1+1, c.2+1, model.t("arrowcube.direction.\(board.directions[id])")))
+                            }.disabled(!active).accessibilityIdentifier("arrowcube.piece.\(id)")
+                        }.navigationTitle(model.t("arrowcube.list"))
+                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button(model.t("arrowcube.close")) { showList = false } } }
+                    }
+                }
         }
     }
 }

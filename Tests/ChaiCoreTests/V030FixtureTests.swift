@@ -7,7 +7,7 @@ final class V030FixtureTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at:folder) }
         try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
         let store = try SaveStore(directory:folder)
-        for game in GameID.allCases where game.isExpanded {
+        for game in GameID.released25Games where game.isExpanded {
             let url = try XCTUnwrap(Bundle.module.url(forResource:"v030-"+game.rawValue,withExtension:"json",subdirectory:"Fixtures"))
             let data = try Data(contentsOf:url), json = try XCTUnwrap(JSONSerialization.jsonObject(with:data) as? [String:Any])
             let plan = try XCTUnwrap(json["testPlan"] as? [String:Any])

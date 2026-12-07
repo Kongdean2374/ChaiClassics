@@ -177,7 +177,7 @@ public struct GameDataArchive: Codable, Equatable, Sendable {
     public func isValid(catalog: [SudokuPuzzle]) -> Bool {
         let allowed = Set(games.map(\.gameID))
         let completeScope = Set(scope.gameIDs)
-        let releasedBackup = scope == .all && allowed == GameID.legacyGames
+        let releasedBackup = scope == .all && (allowed == GameID.legacyGames || allowed == GameID.released25Games)
         guard format == "ChaiClassics.GameDataArchive", version == Self.currentVersion,
               createdAt.timeIntervalSince1970.isFinite, (0...253_402_300_799).contains(createdAt.timeIntervalSince1970),
               games.count == allowed.count, allowed == completeScope || releasedBackup,

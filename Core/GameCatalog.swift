@@ -1,7 +1,7 @@
 import Foundation
 
 /// Navigation identities are deliberately separate from persistent `GameID`s.
-/// This includes 25 logical games and the folders that organize their cards.
+/// This includes 26 logical games and the folders that organize their cards.
 public enum CatalogItemID: String, CaseIterable, Identifiable, Sendable {
     case sudoku, minesweeper, sliding
     case ticTacToe = "tictactoe"
@@ -14,6 +14,7 @@ public enum CatalogItemID: String, CaseIterable, Identifiable, Sendable {
     case snake
     case fallingBlocks = "fallingblocks"
     case brickBreaker = "brickbreaker"
+    case arrowCube = "arrowcube"
     public var id: String { rawValue }
 }
 
@@ -101,14 +102,15 @@ public enum GameCatalog {
         .init(.tripeaks, .playable(.tripeaks), .solitaire, "mountain.2", .teal, parent: .solitaire),
         .init(.snake, .playable(.snake), .arcade, "point.3.connected.trianglepath.dotted", .jade),
         .init(.fallingBlocks, .playable(.fallingBlocks), .arcade, "square.stack.3d.up", .rose),
-        .init(.brickBreaker, .playable(.brickBreaker), .arcade, "rectangle.split.3x1", .coral)
+        .init(.brickBreaker, .playable(.brickBreaker), .arcade, "rectangle.split.3x1", .coral),
+        .init(.arrowCube, .playable(.arrowCube), .puzzles, "cube", .teal)
     ]
 
-    /// 25 logical games, including both folders' children, never the folders.
+    /// 26 logical games, including both folders' children, never the folders.
     public static let games = items.filter { $0.kind != .folder }
     public static let playableGames = games.filter { $0.gameID != nil }
     public static let comingSoonGames = games.filter { $0.kind == .comingSoon }
-    /// Twelve playable games and two folders on the Home screen.
+    /// Thirteen playable games and two folders on the Home screen.
     public static let homeItems = items.filter { $0.parentID == nil }
 
     public static func item(_ id: CatalogItemID) -> CatalogItem? {

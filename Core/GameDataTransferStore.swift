@@ -124,9 +124,9 @@ public final class GameDataTransferStore {
         var metadata: GameSessionData
         switch archive.scope {
         case .all:
-            if Set(archive.games.map(\.gameID)) == GameID.legacyGames {
-                // A released 0.2.2 backup predates the new namespaces. Restore
-                // exactly its eight games without clearing newer game data.
+            if Set(archive.games.map(\.gameID)) != Set(GameID.allCases) {
+                // Released 8- and 25-game archives predate newer namespaces.
+                // Restore only the represented games, keeping newer progress.
                 metadata = try loadSessionData()
                 for entry in archive.games { try metadata.replace(entry.gameID, with: archive.metadata) }
             } else { metadata = archive.metadata }

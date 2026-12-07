@@ -10,10 +10,10 @@ final class ChaiClassicsV020UITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    private let playable = ["sudoku", "minesweeper", "sliding", "tictactoe", "connectfour", "twentyfour", "memory", "maze", "nonogram", "kakuro", "klotski", "gomoku", "reversi", "xiangqi", "banqi", "chess", "shogi", "klondike", "spider", "freecell", "pyramid", "tripeaks", "snake", "fallingblocks", "brickbreaker"]
+    private let playable = ["sudoku", "minesweeper", "sliding", "tictactoe", "connectfour", "twentyfour", "memory", "maze", "nonogram", "kakuro", "klotski", "gomoku", "reversi", "xiangqi", "banqi", "chess", "shogi", "klondike", "spider", "freecell", "pyramid", "tripeaks", "snake", "fallingblocks", "brickbreaker", "arrowcube"]
     private let boardPlayable = ["tictactoe", "connectfour", "gomoku", "reversi", "xiangqi", "banqi", "chess", "shogi"]
     private let boardPreviews = ["gomoku", "reversi", "xiangqi", "banqi", "chess", "shogi"]
-    private let singlePreviews = ["nonogram", "kakuro", "klotski", "snake", "fallingblocks", "brickbreaker"]
+    private let singlePreviews = ["nonogram", "kakuro", "klotski", "snake", "fallingblocks", "brickbreaker", "arrowcube"]
     private let solitaire = ["klondike", "spider", "freecell", "pyramid", "tripeaks"]
     private var homeIDs: Set<String> {
         Set(playable.filter { !boardPlayable.contains($0) && !solitaire.contains($0) }.map { "game."+$0 }
@@ -250,8 +250,8 @@ final class ChaiClassicsV020UITests: XCTestCase {
             if seen == homeIDs { break }
             scroll(app, down: false)
         }
-        XCTAssertEqual(homeIDs.count, 14)
-        XCTAssertEqual(seen, homeIDs, "Every one of the 14 Home cards must be reachable by scrolling.")
+        XCTAssertEqual(homeIDs.count, 15)
+        XCTAssertEqual(seen, homeIDs, "Every one of the 15 Home cards must be reachable by scrolling.")
         capture(app, "v020-catalog-bottom-" + language)
         // Return to the beginning once; previews are then visited in catalog order.
         for _ in 0..<10 {
@@ -264,7 +264,7 @@ final class ChaiClassicsV020UITests: XCTestCase {
             "xiangqi": ("Xiangqi", "象棋"), "banqi": ("Banqi", "暗棋"), "chess": ("Chess", "西洋棋"), "shogi": ("Shogi", "將棋"),
             "klondike": ("Klondike Solitaire", "經典接龍"), "spider": ("Spider Solitaire", "蜘蛛接龍"),
             "freecell": ("FreeCell", "新接龍"), "pyramid": ("Pyramid Solitaire", "金字塔接龍"), "tripeaks": ("TriPeaks Solitaire", "三峰接龍"),
-            "snake": ("Snake", "貪吃蛇"), "fallingblocks": ("Falling Blocks", "落塊拼圖"), "brickbreaker": ("Brick Breaker", "打磚塊")
+            "snake": ("Snake", "貪吃蛇"), "fallingblocks": ("Falling Blocks", "落塊拼圖"), "brickbreaker": ("Brick Breaker", "打磚塊"), "arrowcube": ("Arrow Cube", "立體箭頭")
         ]
         var visitedPreviews: Set<String> = []
         func visit(_ id: String) {
@@ -307,9 +307,9 @@ final class ChaiClassicsV020UITests: XCTestCase {
         XCTAssertEqual(children.count, 5)
         capture(app, "v020-solitaire-" + language)
         back(app)
-        for id in singlePreviews.suffix(3) { visit(id) }
+        for id in singlePreviews.dropFirst(3) { visit(id) }
         XCTAssertEqual(visitedPreviews, Set(singlePreviews + solitaire + boardPreviews))
-        XCTAssertEqual(visitedPreviews.count, 17)
+        XCTAssertEqual(visitedPreviews.count, 18)
     }
 
     func testCompleteCatalogAndThirteenComingSoonPagesInEnglish() {
