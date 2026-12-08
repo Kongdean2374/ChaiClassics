@@ -117,5 +117,5 @@ candidate_key="$HOME/.appstoreconnect/private_keys/AuthKey_${keyid}.p8"
 [[ ! -e "$candidate_key" ]] || { echo 'Upload key path already exists; refusing overwrite'; exit 1; }
 cp "$uploadkey" "$candidate_key"
 alkey="$candidate_key"
-xcrun altool --upload-app -f "$work/export/ChaiNothing.ipa" -t ios --apiKey "$keyid" --apiIssuer "$issuer"
-echo 'ChaiNothing build uploaded for Apple processing; no App Store review submitted.'
+python3 Scripts/upload-testflight.py --upload-app -f "$work/export/ChaiNothing.ipa" -t ios --apiKey "$keyid" --apiIssuer "$issuer"
+echo 'ChaiNothing transfer accepted by Apple; build processing remains pending. No App Store review submitted.'
