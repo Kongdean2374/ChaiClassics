@@ -9,3 +9,5 @@ Run 48044620312 successfully retrieved the exact active profile, passed private 
 
 ## Successful signing, rejected upload
 Run 48062230988 verified the actual private key and matching embedded certificate, built a signed archive, exported and validated the IPA. Apple rejected upload with HTTP 409 due to missing iPad interface orientations, despite altool returning success exit status. New candidate declares universal orientations and validates the compiled Info.plist before upload; the uploader now requires explicit success text and rejects failure text regardless of exit status. No new signing credentials are needed. Live CI and Apple processing must still be confirmed.
+
+Run 48089321544 failed during readonly Match restore after successful profile retrieval and repository preflight. The raw Match error was suppressed, so the cause is unknown. The restore now permits up to three attempts with a fresh isolated temporary keychain, fixed sanitized failure categories, and no retry for detected decryption/authentication failures. Existing private repository, Apple certificates and other release workflows are unchanged. Live verification remains necessary.

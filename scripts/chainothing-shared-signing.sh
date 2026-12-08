@@ -34,20 +34,42 @@ echo "::add-mask::$password"
 while IFS= read -r line; do
   line="${line#*\"}"; line="${line%\"*}"; [[ -n "$line" ]] && original+=("$line")
 done < <(security list-keychains -d user)
-security create-keychain -p "$password" "$keychain"
-security set-keychain-settings -lut 7200 "$keychain"
-security unlock-keychain -p "$password" "$keychain"
-security list-keychains -d user -s "$keychain" "${original[@]}"
-search_list_changed=1
-# Use the old App ID solely to restore its existing encrypted certificate.
-# Fastlane reads the private repository without creating or revoking anything.
-export MATCH_KEYCHAIN_NAME="$keychain" MATCH_KEYCHAIN_PASSWORD="$password"
+# Restore in a fresh temporary keychain on each attempt. No Apple writes.
+# Fixed error classes only; Match may include credentials in arbitrary log text.
 export MATCH_GIT_BASIC_AUTHORIZATION="$(printf 'x-access-token:%s' "$SIGNING_REPO_PAT" | base64 | tr -d '\n')"
 echo "::add-mask::$MATCH_GIT_BASIC_AUTHORIZATION"
-if ! bundle exec fastlane match appstore --readonly true --app_identifier cc.chaihome.chaiclassics --team_id "$APPLE_TEAM_ID" --skip_certificate_matching true >"$work/match.log" 2>&1; then
-  echo 'Readonly Match restore failed; check existing secret validity and encrypted signing assets'
-  exit 1
-fi
+export MATCH_KEYCHAIN_NAME="$keychain" MATCH_KEYCHAIN_PASSWORD="$password"
+restore_ok=0
+for attempt in 1 2 3; do
+  echo "Readonly Match restore attempt $attempt/3"
+  security list-keychains -d user -s "${original[@]}" >/dev/null
+  security delete-keychain "$keychain" >/dev/null 2>&1 || true
+  security create-keychain -p "$password" "$keychain"
+  security set-keychain-settings -lut 7200 "$keychain"
+  security unlock-keychain -p "$password" "$keychain"
+  security list-keychains -d user -s "$keychain" "${original[@]}"
+  search_list_changed=1
+  if GIT_TERMINAL_PROMPT=0 bundle exec fastlane match appstore --readonly true --app_identifier cc.chaihome.chaiclassics --team_id "$APPLE_TEAM_ID" --skip_certificate_matching true >"$work/match.log" 2>&1; then
+    restore_ok=1
+    echo 'Readonly Match restore succeeded'
+    break
+  fi
+  if grep -Eqi 'bad decrypt|invalid password|wrong password|unable to decrypt|could not decrypt|incorrect password' "$work/match.log"; then
+    echo 'MATCH_RESTORE: decryption failure; refusing repeated attempts'; exit 1
+  elif grep -Eqi 'authentication failed|permission denied|repository not found|HTTP (401|403)|returned error: (401|403)' "$work/match.log"; then
+    echo 'MATCH_RESTORE: authentication or repository access failure'; exit 1
+  elif grep -Eqi 'could not resolve host|connection reset|connection timed out|failed to connect|early EOF|RPC failed|remote end hung up|returned error: (429|5[0-9][0-9])|HTTP (429|5[0-9][0-9])' "$work/match.log"; then
+    echo 'MATCH_RESTORE: transient network or remote service failure'
+  elif grep -Eqi 'no matching|no .*certificate.*found|no .*profile.*found|readonly mode' "$work/match.log"; then
+    echo 'MATCH_RESTORE: signing assets unavailable or readonly restore incomplete'
+  elif grep -Eqi 'errSecInternalComponent|keychain|security:|user interaction is not allowed' "$work/match.log"; then
+    echo 'MATCH_RESTORE: local keychain or certificate import failure'
+  else
+    echo 'MATCH_RESTORE: unclassified Fastlane failure (raw output suppressed)'
+  fi
+  if [[ "$attempt" == 1 ]]; then sleep 5; elif [[ "$attempt" == 2 ]]; then sleep 15; fi
+done
+[[ "$restore_ok" == 1 ]] || { echo 'Readonly Match restore failed after three attempts'; exit 1; }
 # Ensure imported private key is usable without an interactive prompt.
 security unlock-keychain -p "$password" "$keychain"
 if ! security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >"$work/partition.log" 2>&1; then
