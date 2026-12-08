@@ -1,0 +1,63 @@
+name: ChaiNothing Shared TestFlight
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Verify existing signing assets only, or verify and upload ChaiNothing
+        type: choice
+        options: [verify, upload]
+        default: verify
+        required: true
+permissions:
+  contents: read
+# Serialize with existing ChaiClassics release runs; do not cancel them.
+concurrency:
+  group: apple-release
+  cancel-in-progress: false
+jobs:
+  shared-signing:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    environment: testflight
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    env:
+      FASTLANE_OPT_OUT_USAGE: '1'
+      FASTLANE_SKIP_UPDATE_CHECK: '1'
+      MODE: ${{ inputs.mode }}
+      APPLE_TEAM_ID: D2VU5V6WFF
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Checkout fixed ChaiNothing candidate
+        if: inputs.mode == 'upload'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Kongdean2374/ChaiNothing
+          ref: b83926d9ed282e23f11ebe2760bc0e1cf5c9b139
+          path: chainothing-source
+          persist-credentials: false
+      - name: Select release Xcode
+        if: inputs.mode == 'upload'
+        run: |
+          bash scripts/select_xcode.sh
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          test "$(git -C chainothing-source rev-parse HEAD)" = b83926d9ed282e23f11ebe2760bc0e1cf5c9b139
+      - uses: ruby/setup-ruby@4a9ddd6f338a97768b8006bf671dfbad383215f4
+        with:
+          ruby-version: '3.3'
+          bundler: '2.5.23'
+      - name: Install existing locked signing dependencies
+        run: |
+          bundle config set path vendor/bundle
+          bundle config set frozen true
+          bundle install --jobs 4
+      - name: Verify existing signing assets and optionally upload
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          SIGNING_REPO_PAT: ${{ secrets.SIGNING_REPO_PAT }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          CHAINOTHING_PROFILE_B64: ${{ secrets.CHAINOTHING_PROFILE_B64 }}
+        run: bash scripts/chainothing-shared-signing.sh
