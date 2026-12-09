@@ -2,6 +2,7 @@ import Foundation
 
 public enum ExpandedGameState: Codable, Equatable, Sendable {
     case nonogram(NonogramBoard), kakuro(KakuroBoard), klotski(KlotskiBoard)
+    case arrowCube(ArrowCubeBoard)
     case gomoku(GomokuBoard), reversi(ReversiBoard), chess(ChessBoard), xiangqi(XiangqiBoard), banqi(BanqiBoard), shogi(ShogiBoard)
     case solitaire(SolitaireBoard), snake(SnakeBoard), fallingBlocks(FallingBlocksBoard), brickBreaker(BrickBreakerBoard)
 
@@ -10,6 +11,7 @@ public enum ExpandedGameState: Codable, Equatable, Sendable {
         case .nonogram:return .nonogram
         case .kakuro:return .kakuro
         case .klotski:return .klotski
+        case .arrowCube:return .arrowCube
         case .gomoku:return .gomoku
         case .reversi:return .reversi
         case .chess:return .chess
@@ -27,6 +29,7 @@ public enum ExpandedGameState: Codable, Equatable, Sendable {
         case .nonogram(let b):return b.isValidSave
         case .kakuro(let b):return b.isValidSave
         case .klotski(let b):return b.isValidSave
+        case .arrowCube(let b):return b.isValidSave
         case .gomoku(let b):return b.isValidSave
         case .reversi(let b):return b.isValidSave
         case .chess(let b):return b.isValidSave
@@ -44,6 +47,7 @@ public enum ExpandedGameState: Codable, Equatable, Sendable {
         case .nonogram(let b):return b.moves
         case .kakuro(let b):return b.moves
         case .klotski(let b):return b.moves
+        case .arrowCube(let b):return b.moves
         case .gomoku(let b):return b.history.count
         case .reversi(let b):return b.moves
         case .chess(let b):return b.moves
@@ -112,6 +116,7 @@ public struct ExpandedGameSave: Codable, Equatable, Sendable {
         case .nonogram:state = .nonogram(.init(size:[5,10,15][level],seed:seed))
         case .kakuro:state = .kakuro(.init(size:[4,6,8][level],seed:seed))
         case .klotski:state = .klotski(.init(seed:seed,shuffle:[50,150,400][level]))
+        case .arrowCube:state = .arrowCube(.init(size:[3,4,5][level],seed:seed))
         case .gomoku:state = .gomoku(.init())
         case .reversi:state = .reversi(.init())
         case .chess:state = .chess(.init())
@@ -135,6 +140,7 @@ public struct ExpandedGameSave: Codable, Equatable, Sendable {
         case .nonogram(let b):return b.isComplete ? .completed : nil
         case .kakuro(let b):return b.isComplete ? .completed : nil
         case .klotski(let b):return b.isComplete ? .completed : nil
+        case .arrowCube(let b):return b.isComplete ? .completed : nil
         case .solitaire(let b):return b.isComplete ? .won : !b.hasAvailableMove ? .lost : nil
         case .snake(let b):return b.isComplete ? .completed : b.hasLost ? .lost : nil
         case .fallingBlocks(let b):return b.hasLost ? .lost : nil

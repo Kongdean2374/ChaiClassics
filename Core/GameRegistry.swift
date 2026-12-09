@@ -10,8 +10,10 @@ public enum GameID: String, Codable, CaseIterable, Identifiable, Sendable {
     case klondike, spider, freecell, pyramid, tripeaks, snake
     case fallingBlocks = "fallingblocks"
     case brickBreaker = "brickbreaker"
+    case arrowCube = "arrowcube"
     public var id: String { rawValue }
     public static let legacyGames: Set<GameID> = [.sudoku,.minesweeper,.sliding,.ticTacToe,.connectFour,.twentyFour,.memory,.maze]
+    public static let released25Games = Set(allCases.filter { $0 != .arrowCube })
     public var isExpanded: Bool { !Self.legacyGames.contains(self) }
     public var isStrategy: Bool { [.gomoku,.reversi,.xiangqi,.banqi,.chess,.shogi].contains(self) }
 }

@@ -829,3 +829,21 @@
 "expanded.chess.claimDraw" = "Claim draw";
 "expanded.chess.claimWithMove" = "Claim draw with next move";
 "expanded.chess.claimMoveHelp" = "Select a highlighted legal move to claim a draw. The game ends without playing that move.";
+
+// Arrow Cube
+"game.arrowcube" = "Arrow Cube";
+"catalog.description.arrowcube" = "Rotate a 3D cube and clear its directional blocks.";
+"rules.arrowcube" = "Rotate or pinch the cube, then tap blocks to send them along their arrows. A block can leave only when its entire path is clear. Remove every block to complete the puzzle. Blocked moves do not cost lives.";
+"arrowcube.remaining" = "Remaining %d / %d";
+"arrowcube.blocked" = "Another block is in the way. Try a different arrow.";
+"arrowcube.controls" = "Drag to rotate, pinch to zoom, tap to remove.";
+"arrowcube.legend" = "⊙ outward · ⊗ inward";
+"arrowcube.list" = "Accessible block list";
+"arrowcube.piece" = "X %d, Y %d, Z %d · %@";
+"arrowcube.direction.0" = "+X";
+"arrowcube.direction.1" = "−X";
+"arrowcube.direction.2" = "+Y";
+"arrowcube.direction.3" = "−Y";
+"arrowcube.direction.4" = "+Z";
+"arrowcube.direction.5" = "−Z";
+"arrowcube.close" = "Close";

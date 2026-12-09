@@ -7,21 +7,21 @@ final class CatalogTests: XCTestCase {
             .sudoku, .minesweeper, .sliding, .ticTacToe, .connectFour, .twentyFour, .memory, .maze,
             .nonogram, .kakuro, .klotski, .gomoku, .reversi, .xiangqi, .banqi, .chess, .shogi,
             .klondike, .spider, .freecell, .pyramid, .tripeaks,
-            .snake, .fallingBlocks, .brickBreaker
+            .snake, .fallingBlocks, .brickBreaker, .arrowCube
         ]
-        XCTAssertEqual(GameCatalog.games.count, 25)
+        XCTAssertEqual(GameCatalog.games.count, 26)
         XCTAssertEqual(Set(GameCatalog.games.map(\.id)), expected)
-        XCTAssertEqual(GameCatalog.items.count, 27)
-        XCTAssertEqual(Set(GameCatalog.items.map(\.id)).count, 27)
+        XCTAssertEqual(GameCatalog.items.count, 28)
+        XCTAssertEqual(Set(GameCatalog.items.map(\.id)).count, 28)
         XCTAssertEqual(Set(CatalogItemID.allCases), Set(GameCatalog.items.map(\.id)))
-        XCTAssertEqual(GameCatalog.playableGames.count, 25)
+        XCTAssertEqual(GameCatalog.playableGames.count, 26)
         XCTAssertEqual(GameCatalog.comingSoonGames.count, 0)
     }
 
     func testHomeAndSolitaireFolderCoverEveryEntryExactlyOnce() throws {
         XCTAssertEqual(GameRegistry.columns, 3)
-        XCTAssertEqual(GameCatalog.homeItems.count, 14)
-        XCTAssertEqual(GameCatalog.homeItems.filter { $0.gameID != nil }.count, 12)
+        XCTAssertEqual(GameCatalog.homeItems.count, 15)
+        XCTAssertEqual(GameCatalog.homeItems.filter { $0.gameID != nil }.count, 13)
         XCTAssertEqual(GameCatalog.homeItems.filter { $0.kind == .comingSoon }.count, 0)
         XCTAssertEqual(GameCatalog.homeItems.filter { $0.kind == .folder }.map(\.id), [.boardGames, .solitaire])
         let children = GameCatalog.children(of: .solitaire)
@@ -92,8 +92,8 @@ final class CatalogTests: XCTestCase {
     }
 
     func testMetadataHasDistinctLocalizationKeysAndArtwork() {
-        XCTAssertEqual(Set(GameCatalog.items.map(\.titleKey)).count, 27)
-        XCTAssertEqual(Set(GameCatalog.items.map(\.descriptionKey)).count, 27)
+        XCTAssertEqual(Set(GameCatalog.items.map(\.titleKey)).count, 28)
+        XCTAssertEqual(Set(GameCatalog.items.map(\.descriptionKey)).count, 28)
         for item in GameCatalog.items {
             XCTAssertFalse(item.symbol.isEmpty)
             XCTAssertEqual(item.titleKey, item.kind == .folder ? "catalog." + item.id.rawValue + ".title" : "game." + item.id.rawValue)

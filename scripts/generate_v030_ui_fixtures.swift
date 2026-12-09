@@ -11,7 +11,7 @@ func changed<T: Codable>(_ value: T,_ fields: [String:Any]) throws -> T {
 func cards(_ ids: [Int]) -> [[String:Int]] { ids.map{["id":$0]} }
 let output = URL(fileURLWithPath:CommandLine.arguments[1],isDirectory:true)
 let store = try SaveStore(directory:output)
-for game in GameID.allCases where game.isExpanded {
+for game in GameID.released25Games.sorted(by: { $0.rawValue < $1.rawValue }) where game.isExpanded {
     var save = ExpandedGameSave(game:game,seed:42,difficulty:.easy,mode:.localTwoPlayer)!
     var actions: [String] = [], expected = "won"
     switch save.state {

@@ -9,7 +9,7 @@ final class V030IntegrationTests: XCTestCase {
     }
     func testEveryNewGameHasTypedIndependentSaveSnapshotAndArchiveRoundTrip() throws {
         let directory = try directory(), store = try SaveStore(directory:directory), transfer = try GameDataTransferStore(directory:directory)
-        let games = GameID.allCases.filter(\.isExpanded); XCTAssertEqual(games.count,17)
+        let games = GameID.allCases.filter(\.isExpanded); XCTAssertEqual(games.count,18)
         var expected: [GameID:ExpandedGameSave] = [:]
         var metadata = GameSessionData()
         for (i,game) in games.enumerated() {
