@@ -34,7 +34,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Kongdean2374/ChaiNothing
-          ref: 2f8be8daae79eaaa9e179c90b1449a349fad0cd7
+          ref: bed6d880e9adcf49bc315d5aea024b0bbe8b821e
           path: chainothing-source
           persist-credentials: false
       - name: Select release Xcode
@@ -42,7 +42,7 @@ jobs:
         run: |
           bash scripts/select_xcode.sh
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
-          test "$(git -C chainothing-source rev-parse HEAD)" = 2f8be8daae79eaaa9e179c90b1449a349fad0cd7
+          test "$(git -C chainothing-source rev-parse HEAD)" = bed6d880e9adcf49bc315d5aea024b0bbe8b821e
           python3 chainothing-source/Scripts/test-release-validation.py
       - uses: ruby/setup-ruby@4a9ddd6f338a97768b8006bf671dfbad383215f4
         with:
